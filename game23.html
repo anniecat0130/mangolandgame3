@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>我要成為地政王！</title>
+    <style>
+        body {
+            font-family: 'Microsoft JhengHei', 'Heiti TC', sans-serif;
+            background-color: #fcefdc;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            height: 100vh; /* 強制滿版 */
+            overflow: hidden; /* 禁止整個網頁捲動 */
+            user-select: none;
+        }
+        #game-container {
+            width: 100%;
+            max-width: 500px;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 25px rgba(0,0,0,0.15);
+            position: relative;
+            height: 100%; /* 確保容器填滿高度 */
+        }
+
+        /* --- 1. 封面頁 (Landing Screen) --- */
+        #screen-landing {
+            /* 請將您的圖片命名為 cover.jpg 並放在同目錄，或替換下方網址 */
+            background-image: url('cover.jpg'); 
+            background-size: cover;     /* 圖片填滿 */
+            background-position: center; /* 圖片置中 */
+            background-repeat: no-repeat;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex; /* 預設顯示 */
+            flex-direction: column;
+            justify-content: flex-end; /* 按鈕靠下 */
+            align-items: center;
+            padding-bottom: 50px; /* 按鈕距離底部 */
+            box-sizing: border-box;
+        }
+        
+        /* 進入遊戲按鈕特效 */
+        .btn-enter {
+            background: linear-gradient(to bottom, #f1c40f, #f39c12);
+            color: #5c3506;
+            font-size: 28px;
+            font-weight: 900;
+            padding: 15px 60px;
+            border-radius: 50px;
+            border: 4px solid #fff;
+            box-shadow: 0 6px 0 #d35400, 0 10px 10px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: transform 0.1s;
+            animation: pulse 1.5s infinite; /* 呼吸燈特效 */
+            text-shadow: 1px 1px 0 rgba(255,255,255,0.4);
+        }
+        .btn-enter:active {
+            transform: translateY(6px);
+            box-shadow: 0 0 0 #d35400;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- 通用畫面設定 --- */
+        .screen {
+            flex: 1;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            display: none; /* 預設隱藏 */
+            height: 100%;
+            box-sizing: border-box;
+        }
+        .active { display: flex; animation: fadeIn 0.4s; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* --- Header (緊湊版) --- */
+        .header {
+            background: #e67e22;
+            color: white;
+            padding: 8px 10px;
+            display: flex;
+            justify-content: space-around;
+            font-size: 14px;
+            border-bottom: 4px solid #d35400;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+        .stat-box { text-align: center; width: 33%; }
+        .stat-value { font-size: 20px; font-weight: bold; margin-top: 2px; }
+
+        /* --- 內容元素 --- */
+        h2 { margin: 10px 0; color: #d35400; font-size: 26px; line-height: 1.2; flex-shrink: 0; }
+        
+        h3 { margin: 2px 0 5px 0; color: #2c3e50; font-size: 22px; font-weight: bold; flex-shrink: 0; }
+        
+        .npc-img { 
+            width: 70px; height: 70px; 
+            background: #ffeaa7; 
+            border-radius: 50%; 
+            margin: 5px 0 10px 0; 
+            line-height: 70px; 
+            font-size: 40px; 
+            border: 3px solid #f39c12; 
+            flex-shrink: 0;
+        }
+
+        /* --- 敘述框 (通用) --- */
+        .desc { 
+            margin-bottom: 5px; 
+            line-height: 1.5; 
+            color: #444; 
+            background: #fff8e1;
+            padding: 12px; 
+            border-radius: 10px; 
+            width: 100%; 
+            border: 2px solid #ffe0b2;
+            box-sizing: border-box;
+            font-weight: bold;
+        }
+
+        /* --- 特例調整：第二頁 (Intro) 的敘述框 --- */
+        #intro-desc {
+            font-size: 22px; 
+            max-height: none; 
+            overflow: visible; 
+            flex-grow: 0; 
+            height: auto; 
+            background: #fff8e1;
+            border: 2px solid #ffe0b2;
+            margin-top: 10px;
+            margin-bottom: 30px; 
+            padding: 20px;
+        }
+
+        /* --- 特例調整：第三頁 (Game) 的敘述框 --- */
+        #q-desc {
+            font-size: 20px; 
+            max-height: 25vh; 
+            overflow-y: auto;
+            margin-bottom: 5px; 
+        }
+        
+        /* --- 按鈕區 --- */
+        #choices-container { 
+            width: 100%; 
+            margin-bottom: 5px; 
+            flex: 1; 
+            display: flex;
+            flex-direction: column;
+            justify-content: center; /* 按鈕群置中 */
+        }
+        
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 15px; 
+            padding-right: 50px; 
+            margin: 5px 0; 
+            width: 100%;
+            border-radius: 10px;
+            font-size: 20px; 
+            line-height: 1.3;
+            cursor: pointer;
+            box-shadow: 0 4px #2980b9;
+            position: relative;
+            text-align: left;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        .btn:active { transform: translateY(3px); box-shadow: 0 0 #2980b9; }
+        
+        .btn-correct { background: #27ae60 !important; box-shadow: 0 4px #219150 !important; }
+        .btn-wrong { background: #c0392b !important; box-shadow: 0 4px #a93226 !important; opacity: 0.6; }
+        .btn-disabled { pointer-events: none; }
+
+        .btn-start {
+            text-align: center;
+            font-size: 24px;
+            background: #e67e22;
+            box-shadow: 0 5px #d35400;
+            padding: 15px;
+            margin-top: 5px;
+            padding-right: 15px;
+            flex-shrink: 0;
+            width: 100%;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer; 
+        }
+
+        /* --- 印章特效 --- */
+        .stamp-seal {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            margin-top: -20px;
+            width: 70px;
+            height: 40px;
+            border: 3px solid #c0392b;
+            color: #c0392b;
+            font-size: 20px;
+            font-weight: 900;
+            line-height: 35px;
+            text-align: center;
+            border-radius: 6px;
+            background: transparent;
+            transform: rotate(-20deg) scale(2);
+            opacity: 0;
+            z-index: 100;
+            font-family: "KaiTi", "BiauKai", serif; 
+            pointer-events: none;
+            animation: stampIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes stampIn { to { opacity: 1; transform: rotate(-20deg) scale(1); } }
+        
+        /* --- 錯誤回饋區 (隱藏) --- */
+        #feedback-box {
+            width: 100%;
+            margin-top: 2px;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            display: none; /* 預設隱藏，不再顯示 */
+            box-sizing: border-box;
+            flex-shrink: 0;
+        }
+
+        /* --- 浮動文字 --- */
+        .floating-text {
+            position: absolute;
+            font-weight: bold;
+            font-size: 30px;
+            text-shadow: 2px 2px 0 #fff;
+            animation: floatUp 1.5s ease-out forwards;
+            pointer-events: none;
+            z-index: 200;
+            width: 100%;
+            text-align: center;
+            left: 0;
+        }
+        @keyframes floatUp { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-80px); opacity: 0; } }
+
+        /* --- 進度條 --- */
+        .progress-bar {
+            width: 100%; height: 8px; background: #eee; margin-top: 5px; border-radius: 4px; flex-shrink: 0;
+        }
+        .progress-fill { height: 100%; background: #e67e22; width: 0%; border-radius: 4px; transition: width 0.3s; }
+
+        /* --- 結算頁面圖片專用樣式 --- */
+        #result-img {
+            max-width: 100%; 
+            max-height: 50vh; 
+            object-fit: contain; /* 保持圖片比例 */
+            margin: 10px 0;
+            border-radius: 8px;
+            display: none; /* 預設隱藏，由JS開啟 */
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- 1. 封面頁 (Entry Interface) -->
+    <div id="screen-landing">
+        <button class="btn-enter" onclick="goToIntro()">進入遊戲</button>
+    </div>
+
+    <!-- 2. 遊戲說明頁 -->
+    <div id="screen-start" class="screen" style="justify-content: flex-start;">
+        <div class="header" style="width:100%; box-sizing:border-box;">
+            <div class="stat-box"><div class="stat-label">專業度</div><span class="stat-value">0</span></div>
+            <div class="stat-box"><div class="stat-label">信賴度</div><span class="stat-value">0</span></div>
+            <div class="stat-box"><div class="stat-label">回合</div><span class="stat-value">0/10</span></div>
+        </div>
+
+        <div style="flex:1; display:flex; flex-direction:column; justify-content:center; width:100%; align-items:center;">
+            <div class="npc-img" style="width:60px; height:60px; line-height:60px; font-size:30px; margin: 5px 0;">🥭</div>
+            <h2>★ 我要成為地政王!! ★</h2>
+            
+            <div class="desc" id="intro-desc">
+                歡迎來到「芒果地政士事務所」！<br><br>
+                老闆去玉井買芒果了，留下一堆案件給你處理。<br>
+                你能歷經挑戰成為地政王嗎?<br>
+                還是包袱款款回家吃自己?
+                <br><br>
+                <span style="color:#d35400; font-size: 18px;">貼心提醒: 憑實力作答，選錯不能重來喔！</span>
+            </div>
+            
+            <button class="btn btn-start" onclick="startGame()">開始上班</button>
+        </div>
+    </div>
+
+    <!-- 3. 遊戲進行畫面 -->
+    <div id="screen-game" class="screen">
+        <div class="header" style="width:110%; margin-top:-15px; margin-bottom:5px;">
+            <div class="stat-box"><div class="stat-label">專業度</div><span id="stat-pro" class="stat-value">0</span></div>
+            <div class="stat-box"><div class="stat-label">信賴度</div><span id="stat-stress" class="stat-value">0</span></div>
+            <div class="stat-box"><div class="stat-label">進度</div><span id="stat-round" class="stat-value">1/10</span></div>
+        </div>
+
+        <div class="npc-img" id="npc-avatar" style="width:60px; height:60px; line-height:60px; font-size:35px; margin: 2px 0 5px 0;">👤</div>
+        <h3 id="q-title">事件標題</h3>
+        
+        <div class="desc" id="q-desc">事件描述...</div>
+        
+        <div id="choices-container">
+            <!-- 按鈕由 JS 生成 -->
+        </div>
+
+        <div id="feedback-box"></div>
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+    </div>
+
+    <!-- 4. 結算畫面 (移除按鈕) -->
+    <div id="screen-result" class="screen">
+        <div class="header" style="width:110%; margin-top:-15px;">
+            <div class="stat-box">結算</div>
+        </div>
+        
+        <!-- Emoji 頭像 (預設顯示，JS會隱藏它) -->
+        <div class="npc-img" id="result-avatar">🏆</div>
+        
+        <h2 id="result-title">結局標題</h2>
+        <div class="desc" id="result-desc" style="font-size: 18px; max-height: 15vh; overflow-y: auto;">結局描述</div>
+        
+        <!-- 結局圖片容器 -->
+        <img id="result-img" src="" alt="結局圖片">
+        
+        <p style="font-size:20px; color:#d35400; font-weight:bold; margin-top:5px; flex-shrink:0;" id="result-score">最終得分：0</p>
+    </div>
+</div>
+
+<script>
+    // 遊戲狀態 (初始設定為 0)
+    let stats = { pro: 0, stress: 0, round: 1 };
+    const maxRounds = 10;
+    let currentCorrectChoice = null;
+
+    // --- 題庫資料 --- 
+    // 所有正確答案設為 +10/+10，所有錯誤答案設為 -10/-10
+    const questionsPool = [
+        {
+            title: "Q1. 申報方式的抉擇",
+            desc: "民眾拿著實價登錄手寫申報書進來：「年輕人，手寫比較快吧？我們直接用手寫 的申報書送件好不好？」",
+            avatar: "👴",
+            correct: { text: "建議用電腦申報，系統能檢核錯誤！", effect: {pro: 10, stress: 10}, msg: "沒錯！系統有檢核機制，尤其是價格單位顯示，能減少錯誤。" },
+            wrongs: [
+                { text: "好喔，手寫真的比較快，我們用手寫的申報書送件。", effect: {pro: -10, stress: -10}, msg: "哎呀！手寫容易漏填或邏輯不符，被老闆念了一頓。" },
+                { text: "現在規定只能用手寫申報。", effect: {pro: -10, stress: -10}, msg: "亂講，沒有這種規定啦！" },
+                { text: "我幫你用 XML 原始碼手打。", effect: {pro: -10, stress: -10}, msg: "別鬧了，客戶看不懂你在幹嘛。" }
+            ]
+        },
+        {
+            title: "Q2. 未成年的簽名",
+            desc: "媽媽帶 5 歲兒子來賣地：「這是我兒子的地，要抓他的手簽名嗎？」",
+            avatar: "👩",
+            correct: { text: "未滿 7 歲，由您(法定代理人)簽章即可。", effect: {pro: 10, stress: 10}, msg: "專業！未滿 7 歲由法定代理人代為處理。" },
+            wrongs: [
+                { text: "對，他是所有權人，一定要本人簽。", effect: {pro: -10, stress: -10}, msg: "錯囉！5 歲簽名不具效力，會被補正。" },
+                { text: "不用簽名，叫他在上面畫一隻烏龜就好。", effect: {pro: -10, stress: -10}, msg: "以為自己是畢卡索嗎..." },
+                { text: "等他滿 18 歲再來申報。", effect: {pro: -10, stress: -10}, msg: "那時候早就逾期受罰了！" }
+            ]
+        },
+        {
+            title: "Q3. 消失的決標日",
+            desc: "標售案的產權證明書上「沒有寫決標日」，交易日期填哪天？",
+            avatar: "🏢",
+            correct: { text: "填「產權移轉證明書核發日期」", effect: {pro: 10, stress: 10}, msg: "正解！無決標日則以核發日為準。" },
+            wrongs: [
+                { text: "自己隨便選一天良辰吉日。", effect: {pro: -10, stress: -10}, msg: "被退件！公務員表示不能亂填。" },
+                { text: "填今天送件的日期。", effect: {pro: -10, stress: -10}, msg: "錯誤，交易日跟送件日不一樣喔。" },
+                { text: "打電話問市長。", effect: {pro: -10, stress: -10}, msg: "市長正在吃芒果，沒空理你。" }
+            ]
+        },
+        {
+            title: "Q4. 車位價格之謎",
+            desc: "大樓含車位總價 1000 萬，無法拆分個別車位價格，車位單價欄位怎麼辦？",
+            avatar: "🚗",
+            correct: { text: "空白免填 (請勿填 0)", effect: {pro: 10, stress: 10}, msg: "正確！無法拆分就留白，填 0 會被擋。" },
+            wrongs: [
+                { text: "填「0」元。", effect: {pro: -10, stress: -10}, msg: "大錯特錯！系統邏輯錯誤，車位不可能不用錢。" },
+                { text: "大概估個 100 萬填進去。", effect: {pro: -10, stress: -10}, msg: "實價登錄講求真實，不能用猜的！" },
+                { text: "寫「贈送」兩個字。", effect: {pro: -10, stress: -10}, msg: "欄位只能填數字啦..." }
+            ]
+        },
+        {
+            title: "Q5. 罕見字亂碼",
+            desc: "客戶名字有冷僻字，電腦打出來變「??」，印出來怎麼辦？",
+            avatar: "🔡",
+            correct: { text: "劃掉亂碼，手寫正字並蓋章。", effect: {pro: 10, stress: 10}, msg: "很好！這是標準處理流程。" },
+            wrongs: [
+                { text: "系統打不出來就不能申報，請他改名。", effect: {pro: -10, stress: -10}, msg: "客戶氣到要客訴你！太沒禮貌了。" },
+                { text: "用立可白塗掉就好，不用蓋章。", effect: {pro: -10, stress: -10}, msg: "塗改處必須蓋章確認才行喔！" },
+                { text: "自己造字上傳到內政部系統。", effect: {pro: -10, stress: -10}, msg: "想太多，你沒這個權限。" }
+            ]
+        },
+        {
+            title: "Q6. 委任關係的奧義",
+            desc: "你要幫客戶全權處理申報與更正，申報書的「委任關係」要選哪個？",
+            avatar: "📜",
+            correct: { text: "勾選「委任關係 1」(兼具委任代理人功能)", effect: {pro: 10, stress: 10}, msg: "正確！這樣你才有權限幫客戶更正。" },
+            wrongs: [
+                { text: "勾選「委任關係 2」", effect: {pro: -10, stress: -10}, msg: "錯了，關係 2 權限較小，無法更正喔。" },
+                { text: "兩個都勾，雙重保障。", effect: {pro: -10, stress: -10}, msg: "系統會錯亂，只能選一個！" },
+                { text: "不用勾，我有代書證。", effect: {pro: -10, stress: -10}, msg: "表格沒填就是退件！不要鐵齒。" }
+            ]
+        },
+        {
+            title: "Q7. 僅土地交易",
+            desc: "這次只賣土地，沒有房子。申報書上的「有無電梯」、「管理組織」要填嗎？",
+            avatar: "🏞️",
+            correct: { text: "不用填，那是建物資訊。", effect: {pro: 10, stress: 10}, msg: "觀念正確！純土地交易免填建物欄位。" },
+            wrongs: [
+                { text: "要填「無」，比較保險。", effect: {pro: -10, stress: -10}, msg: "不用填啦，多此一舉。" },
+                { text: "全部勾選「有」，增加價值。", effect: {pro: -10, stress: -10}, msg: "這是申報不實！會被罰錢的！" },
+                { text: "手繪一棟房子在旁邊。", effect: {pro: -10, stress: -10}, msg: "不要在申報書上塗鴉。" }
+            ]
+        },
+        {
+            title: "Q8. 內含費用的陷阱",
+            desc: "買賣總價裡包含了「裝潢費」和「仲介費」，要怎麼申報？",
+            avatar: "💰",
+            correct: { text: "填總價，並在備註欄勾選「內含...費用」", effect: {pro: 10, stress: 10}, msg: "正確！必須完整揭露內含的費用。" },
+            wrongs: [
+                { text: "自己把費用扣掉，只填淨價。", effect: {pro: -10, stress: -10}, msg: "錯！要依契約總價填寫，再備註說明。" },
+                { text: "故意灌水把價格寫更高。", effect: {pro: -10, stress: -10}, msg: "這是違法的！想被罰錢吼。" },
+                { text: "不用備註，沒人會發現。", effect: {pro: -10, stress: -10}, msg: "隱匿資訊，小心被查到受罰。" }
+            ]
+        },
+        {
+            title: "Q9. 公家機關的印章",
+            desc: "客戶買了政府標售的房子，需要政府機關(賣方)一起來蓋章申報嗎？",
+            avatar: "🏛️",
+            correct: { text: "通常不用，憑證明文件買方可單獨申報。", effect: {pro: 10, stress: 10}, msg: "正確！政府機關通常免蓋章。" },
+            wrongs: [
+                { text: "一定要，叫市長出來蓋章。", effect: {pro: -10, stress: -10}, msg: "別鬧了，這是不可能的。" },
+                { text: "政府的案件不用實價登錄。", effect: {pro: -10, stress: -10}, msg: "錯！還是要申報，不能偷懶。" },
+                { text: "要請總統蓋章。", effect: {pro: -10, stress: -10}, msg: "太誇張囉。" }
+            ]
+        },
+        {
+            title: "Q10. 房地分件辦理",
+            desc: "土地和建物分兩件登記，土地申報書的價格要填多少？",
+            avatar: "📑",
+            correct: { text: "土地價格填「0」，建物填總價。", effect: {pro: 10, stress: 10}, msg: "高難度題！房地分件時，土地價格填0，建物填總價(含土地)。" },
+            wrongs: [
+                { text: "土地跟建物各填一半價格。", effect: {pro: -10, stress: -10}, msg: "錯！這樣總價會重複計算。" },
+                { text: "兩邊都填總價。", effect: {pro: -10, stress: -10}, msg: "錯！這樣價格會變兩倍。" },
+                { text: "看心情隨便分。", effect: {pro: -10, stress: -10}, msg: "不行！這有標準規定的。" }
+            ]
+        }
+    ];
+
+    // 洗牌演算法
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function updateStats() {
+        document.getElementById('stat-pro').innerText = stats.pro;
+        document.getElementById('stat-stress').innerText = stats.stress;
+        document.getElementById('stat-round').innerText = stats.round + "/" + maxRounds;
+        let pct = ((stats.round - 1) / maxRounds) * 100;
+        document.getElementById('progress-fill').style.width = pct + "%";
+    }
+
+    function showFloatingText(text, color) {
+        const el = document.createElement('div');
+        el.className = 'floating-text';
+        el.innerText = text;
+        el.style.color = color;
+        el.style.top = '30%'; 
+        document.getElementById('game-container').appendChild(el);
+        setTimeout(() => el.remove(), 1500);
+    }
+
+    // --- 頁面跳轉邏輯 ---
+    
+    // 1. 從封面頁 -> 說明頁
+    function goToIntro() {
+        document.getElementById('screen-landing').style.display = 'none';
+        document.getElementById('screen-start').classList.add('active');
+    }
+
+    // 2. 從說明頁 -> 遊戲頁
+    function startGame() {
+        document.getElementById('screen-start').classList.remove('active');
+        document.getElementById('screen-start').style.display = 'none';
+        document.getElementById('screen-game').classList.add('active');
+        stats = { pro: 0, stress: 0, round: 1 };
+        updateStats();
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        if (stats.round > maxRounds) {
+            endGame();
+            return;
+        }
+
+        // 確保 Feedback Box 隱藏
+        const feedbackBox = document.getElementById('feedback-box');
+        feedbackBox.style.display = 'none';
+        feedbackBox.innerHTML = '';
+        
+        const q = questionsPool[stats.round - 1];
+        currentCorrectChoice = q.correct;
+
+        document.getElementById('q-title').innerText = q.title;
+        document.getElementById('q-desc').innerText = q.desc;
+        // 重置捲軸位置到最上方
+        document.getElementById('q-desc').scrollTop = 0;
+        document.getElementById('npc-avatar').innerText = q.avatar;
+        
+        const cContainer = document.getElementById('choices-container');
+        cContainer.innerHTML = '';
+        
+        let currentChoices = [];
+        let correctChoice = JSON.parse(JSON.stringify(q.correct));
+        correctChoice.isCorrect = true;
+        currentChoices.push(correctChoice);
+        
+        // --- 錯誤選項隨機化邏輯 ---
+        // 1. 先將所有錯誤選項打亂
+        let shuffledWrongs = shuffleArray([...q.wrongs]);
+        // 2. 隨機取出前 2 個
+        let selectedWrongs = shuffledWrongs.slice(0, 2);
+        
+        selectedWrongs.forEach(w => {
+            w.isCorrect = false;
+            currentChoices.push(w);
+        });
+        
+        // 3. 再次打亂按鈕順序 (正確答案位置會變動)
+        currentChoices = shuffleArray(currentChoices);
+        
+        currentChoices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.innerText = c.text;
+            btn.dataset.isCorrect = c.isCorrect;
+            btn.onclick = (e) => makeChoice(c, e.currentTarget);
+            cContainer.appendChild(btn);
+        });
+    }
+
+    function makeChoice(choice, btnElement) {
+        // 鎖定按鈕
+        const allBtns = document.querySelectorAll('.btn');
+        let correctBtnElement = null;
+        
+        allBtns.forEach(btn => {
+            btn.classList.add('btn-disabled');
+            if(btn.dataset.isCorrect === "true") {
+                btn.classList.add('btn-correct');
+                correctBtnElement = btn;
+            }
+        });
+
+        // 蓋章 (右側)
+        if(correctBtnElement) {
+            const stamp = document.createElement('div');
+            stamp.className = 'stamp-seal';
+            stamp.innerText = '正解';
+            correctBtnElement.appendChild(stamp);
+        }
+
+        // 錯誤樣式
+        if (!choice.isCorrect) {
+            btnElement.classList.add('btn-wrong');
+        }
+
+        // 數值更新 (注意: 這裡 stress 變數代表信賴度)
+        stats.pro += choice.effect.pro;
+        stats.stress += choice.effect.stress;
+        
+        const color = choice.effect.pro > 0 ? '#27ae60' : '#e74c3c';
+        const sign = choice.effect.pro > 0 ? '+' : '';
+        showFloatingText(`專業 ${sign}${choice.effect.pro}`, color);
+        updateStats();
+
+        // 恢復視窗訊息 (Alert) 顯示邏輯
+        // 設定 500ms 延遲，讓使用者先看到按鈕變色與蓋章特效
+        setTimeout(() => {
+            alert(choice.msg);
+            
+            // 使用者按下確定後，跳轉下一題
+            stats.round++;
+            loadQuestion();
+        }, 500);
+    }
+
+    function endGame() {
+        document.getElementById('screen-game').classList.remove('active');
+        document.getElementById('screen-game').style.display = 'none';
+        document.getElementById('screen-result').classList.add('active');
+        
+        const rTitle = document.getElementById('result-title');
+        const rDesc = document.getElementById('result-desc');
+        const rAvatar = document.getElementById('result-avatar');
+        const rScore = document.getElementById('result-score');
+        const rImg = document.getElementById('result-img');
+
+        // 顯示最終分數 (調整文字為信賴度)
+        rScore.innerText = `最終專業度：${stats.pro} | 信賴度：${stats.stress}`;
+
+        // 隱藏 Emoji 頭像，改為顯示圖片
+        rAvatar.style.display = 'none';
+        rImg.style.display = 'block';
+
+        // 調整結局判定 (滿分100, 最低-100)
+        // 80分以上 (容許錯1題) -> 地政王
+        if (stats.pro >= 80) {
+            rTitle.innerText = "結局：恭喜成為地政王";
+            rDesc.innerText = "太神了！你對實價登錄的了解比玉井芒果還熟！老闆決定送你一整籃頂級愛文芒果！";
+            rImg.src = "01.jpg"; 
+        } 
+        // 20 ~ 79分 (容許錯2~4題) -> 王牌代書
+        else if (stats.pro >= 20) {
+            rTitle.innerText = "結局：王牌代書";
+            rDesc.innerText = "表現優異！雖然偶爾會被小問題困擾，但你是事務所不可或缺的戰力。";
+            rImg.src = "02.jpg"; 
+        } 
+        // -40 ~ 19分 (錯5~7題) -> 迷糊小同事
+        else if (stats.pro >= -40) {
+            rTitle.innerText = "結局：迷糊小同事"; 
+            rDesc.innerText = "勉強及格，但常被退件。老闆要你加強專業，避免讓公司賠錢。";
+            rImg.src = "03.jpg"; 
+        } 
+        // 低於 -40分 (錯8題以上) -> 失敗
+        else {
+            rTitle.innerText = "結局：迷糊小同事"; 
+            rDesc.innerText = "錯誤百出，客戶都跑光了。老闆嘆氣說：「你還是回鄉下幫忙採收芒果吧...」";
+            rImg.src = "04.jpg"; 
+        }
+    }
+</script>
+
+</body>
+</html>
